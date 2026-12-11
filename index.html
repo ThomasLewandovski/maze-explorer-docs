@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <title>EBU6350 · 自主迷宫探索与自监控机器人项目全解</title>
+  <meta name="description" content="EBU6350 Cognitive Robotic Systems 自主迷宫 SLAM、视觉标志识别、置信度自监控重定位与 BFS 最短路导航项目深度文档与 Viva 答辩备考站。"/>
+  <style>
+    :root{
+      --bg:#f3f6fb;
+      --paper:#ffffff;
+      --text:#131d2e;
+      --muted:#516178;
+      --line:#d7e0ee;
+      --soft:#f5f8fd;
+      --accent:#2557d6;
+      --accent2:#0f766e;
+      --sidebar:#0f172a;
+      --sidebartext:#cbd5e1;
+      --formula:#eef4ff;
+      --code:#0f172a;
+      --quote:#edf3ff;
+      --warn-bg:#fff8eb;
+      --warn-border:#e69b28;
+      --shadow:0 18px 55px rgba(15,23,42,.07);
+      --base:17px;
+      --svg-bg:#f4f7fc;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    button{font:inherit;cursor:pointer}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    ::selection{background:#c7d9ff}
+
+    .layout{display:grid;grid-template-columns:280px minmax(0,1fr) 225px;min-height:100vh;}
+    .sidebar{
+      background:var(--sidebar);
+      color:var(--sidebartext);
+      height:100vh;
+      overflow:auto;
+      position:sticky;
+      top:0;
+      padding:24px 15px 26px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      scrollbar-width:thin;
+      scrollbar-color:#334155 transparent;
+    }
+    .repo-pill-bar{
+      display:grid;grid-template-columns:1fr 1fr;gap:6px;
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+      padding:4px;border-radius:11px;margin:0 8px 2px;
+    }
+    .repo-pill{
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;
+      padding:7px 6px;border-radius:8px;font-size:11.5px;font-weight:800;
+      color:#cbd5e1;text-decoration:none!important;transition:.18s;white-space:nowrap;
+      border:1px solid transparent;
+    }
+    .repo-pill.active-blue{
+      background:linear-gradient(120deg,#2563eb,#1d4ed8);color:#fff;
+      border-color:#60a5fa;box-shadow:0 4px 12px rgba(37,99,235,.38);
+    }
+    .repo-pill.gh-link:hover{
+      background:rgba(94,234,212,.18);color:#99f6e4;border-color:rgba(94,234,212,.45);
+    }
+    .brand{margin:4px 12px 2px}
+    .brand-kicker{display:block;color:#93c5fd;font-size:10px;letter-spacing:2px;font-weight:800}
+    .brand-title{font-weight:850;color:#fff;letter-spacing:.4px;font-size:22px;margin-top:8px;line-height:1.25}
+    .brand-sub{color:#94a3b8;font-size:12px;line-height:1.65;margin-top:8px}
+    .sbar-line{height:1px;background:#1e293b;margin:0 10px}
+    .side-label{color:#93c5fd;letter-spacing:1.4px;font-size:10px;font-weight:800;padding:0 12px;margin-top:2px}
+    .module-tag{
+      color:#64748b;
+      font-size:10px;
+      font-weight:750;
+      letter-spacing:.8px;
+      padding:10px 12px 4px;
+      text-transform:uppercase;
+    }
+    .chapter-link{
+      display:flex;gap:10px;align-items:center;text-align:left;
+      border:1px solid transparent;background:none;color:#cbd5e1;
+      width:100%;border-radius:10px;padding:10px 10px;line-height:1.35;
+      margin:3px 0;transition:.2s;font-size:12.5px;min-height:46px;
+    }
+    .chapter-link:hover{background:#1e293b;color:#fff}
+    .chapter-link.active{background:#1e3a8a;border-color:#60a5fa;color:#fff}
+    .nav-num{font-weight:900;color:#93c5fd;font-family:ui-monospace,monospace;min-width:26px;font-size:12px}
+    .nav-label{font-weight:600;flex:1}
+    .nav-check{color:#5eead4;display:none;font-size:14px}
+    .chapter-link.is-read .nav-check{display:inline}
+    .chapter-link.is-read .nav-num{color:#5eead4}
+    .side-bottom{
+      margin-top:auto;padding:14px 12px;font-size:11px;line-height:1.8;
+      color:#94a3b8;border-top:1px solid #1e293b;
+    }
+    .side-bottom .badge{
+      display:inline-block;background:#1e3a8a;color:#93c5fd;
+      padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;margin-bottom:6px;
+    }
+
+    .main{min-width:0;padding:25px 38px 80px}
+    .toolbar{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      max-width:1040px;margin:0 auto 20px;
+    }
+    .toolbar .left{display:flex;align-items:center;gap:10px}
+    .eyebrow{color:var(--muted);letter-spacing:1.4px;font-weight:800;font-size:10.5px}
+    .tool-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .tool-btn{
+      background:var(--paper);border:1px solid var(--line);border-radius:9px;
+      color:var(--muted);padding:8px 11px;box-shadow:0 1px 2px rgba(0,0,0,.02);
+      font-size:12px;white-space:nowrap;
+    }
+    .tool-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    .hero{
+      max-width:1040px;margin:0 auto 17px;
+      background:linear-gradient(115deg,#0f172a,#1e3a8a 52%,#0f766e);
+      border-radius:19px;padding:28px 34px;color:#fff;
+      box-shadow:0 18px 38px rgba(15,23,42,.20);position:relative;overflow:hidden;
+    }
+    .hero:after{
+      content:'';width:260px;height:260px;position:absolute;right:-70px;top:-100px;
+      border:1px solid #ffffff38;border-radius:100%;
+      box-shadow:0 0 0 48px #ffffff09,0 0 0 96px #ffffff08;
+    }
+    .hero .mini{color:#93c5fd;font-weight:800;letter-spacing:2px;font-size:11px}
+    .hero h1{font-size:clamp(23px,2.8vw,34px);margin:9px 0 9px;letter-spacing:-.5px;line-height:1.25}
+    .hero p{font-size:13.5px;color:#dbeafe;max-width:780px;line-height:1.82;margin:0}
+    .metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}
+    .metric{padding-right:20px;border-right:1px solid #ffffff35}
+    .metric:last-child{border:none}
+    .metric strong{display:block;font-size:18px;letter-spacing:-.2px}
+    .metric span{display:block;color:#bfdbfe;font-size:10.5px;margin-top:3px}
+
+    .read-progress{
+      max-width:1040px;margin:0 auto 16px;display:flex;align-items:center;
+      gap:13px;color:var(--muted);font-size:12px;
+    }
+    .progress-bar{background:#dbe4f3;height:5px;border-radius:10px;flex:1;overflow:hidden}
+    .progress-inner{
+      background:linear-gradient(90deg,#2563eb,#0d9488);height:100%;
+      border-radius:10px;transition:width .25s;width:0;
+    }
+
+    .chapter-panel{
+      display:none;max-width:1040px;margin:0 auto;background:var(--paper);
+      border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden;
+    }
+    .chapter-panel.active{display:block}
+    .chapter-topline{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;padding:20px 43px 0;flex-wrap:wrap;
+    }
+    .chapter-index{font-size:11px;color:var(--accent);font-weight:850;letter-spacing:2px}
+    .paper-section{color:#7c8ea8;font-size:10.5px;letter-spacing:1px}
+
+    .paper{font-size:var(--base);line-height:1.9;padding:10px 43px 28px;overflow-wrap:break-word}
+    .paper h1{font-size:clamp(22px,2.4vw,30px);line-height:1.35;color:var(--text);letter-spacing:-.4px;margin:14px 0 18px}
+    .paper h2{
+      font-size:20px;line-height:1.45;color:var(--text);
+      margin:36px 0 14px;scroll-margin-top:24px;padding-bottom:9px;border-bottom:1px solid var(--line);
+    }
+    .paper h2::before{content:'◆';color:var(--accent);font-size:10px;vertical-align:3px;margin-right:10px}
+    .paper h3{font-size:16.5px;margin-top:24px;margin-bottom:8px;line-height:1.5;color:var(--text);scroll-margin-top:24px}
+    .paper p{margin:12px 0}
+    .paper strong{color:var(--text);font-weight:760}
+    .paper blockquote{
+      border-left:4px solid var(--accent);background:var(--quote);
+      margin:16px 0;padding:10px 18px;border-radius:0 9px 9px 0;color:var(--text);
+    }
+    .paper blockquote p{margin:5px 0}
+    .callout-exam{
+      border-left:4px solid var(--warn-border);background:var(--warn-bg);
+      margin:18px 0;padding:12px 18px;border-radius:0 10px 10px 0;font-size:.94em;
+    }
+    .callout-exam .callout-title{
+      font-weight:800;color:#b86b00;font-size:.86em;letter-spacing:.6px;margin-bottom:5px;
+    }
+    .paper ul,.paper ol{padding-left:25px}
+    .paper li{margin:7px 0}
+    .paper li::marker{color:var(--accent)}
+
+    .paper table{
+      width:100%;border-collapse:collapse;margin:18px 0 22px;line-height:1.58;
+      font-size:.88em;display:block;overflow-x:auto;white-space:normal;
+    }
+    .paper thead th{
+      background:#e8f0fe;color:#1e3a8a;font-size:.9em;
+      border-bottom:2px solid #bfdbfe;font-weight:800;
+    }
+    .paper th,.paper td{
+      padding:10px 13px;border-bottom:1px solid var(--line);
+      text-align:left;vertical-align:top;min-width:95px;
+    }
+    .paper tbody tr:nth-child(even){background:var(--soft)}
+    .paper td:first-child{font-weight:650}
+    .paper code{
+      font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+      background:#e9f0fc;color:#1d4ed8;border-radius:5px;padding:2px 6px;font-size:.85em;
+    }
+    .paper pre{
+      background:var(--code);color:#e2e8f0;border-radius:12px;
+      padding:16px 20px;overflow:auto;line-height:1.58;font-size:12.8px;margin:16px 0;
+    }
+    .paper pre code{background:none;color:inherit;padding:0;white-space:pre;font-size:inherit}
+    .formula{
+      background:var(--formula);border:1px solid #c7d9fa;padding:14px 12px;
+      margin:16px 0;border-radius:10px;overflow-x:auto;text-align:center;line-height:1.5;
+    }
+
+    /* Cards Grid */
+    .card-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:13px;margin:16px 0 20px;
+    }
+    .mini-card{
+      background:var(--soft);border:1px solid var(--line);border-radius:12px;
+      padding:14px 16px;
+    }
+    .mini-card .tag{
+      display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1px;
+      color:var(--accent);background:#e0ebff;padding:2px 8px;border-radius:999px;margin-bottom:7px;
+    }
+    .mini-card .tag.teal{color:#0f766e;background:#d9f5f0}
+    .mini-card .tag.amber{color:#b45309;background:#fef3c7}
+    .mini-card h4{margin:0 0 6px;font-size:15px;color:var(--text)}
+    .mini-card p{margin:0;font-size:13.5px;line-height:1.65;color:var(--muted)}
+
+    /* Figure / Screenshot Embed Cards */
+    .slide-card{
+      border:1px solid var(--line);border-radius:13px;overflow:hidden;
+      background:var(--soft);margin:18px 0 22px;
+      box-shadow:0 6px 20px rgba(15,23,42,.05);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .slide-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,23,42,.10)}
+    .slide-bar{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:9px 14px;background:var(--paper);border-bottom:1px solid var(--line);
+      font-size:12px;color:var(--muted);
+    }
+    .slide-badge{
+      display:inline-flex;align-items:center;gap:6px;font-weight:800;
+      color:var(--accent);font-size:11.5px;letter-spacing:.4px;
+    }
+    .slide-zoom-hint{font-size:11px;color:var(--muted);opacity:.85}
+    .slide-img-wrap{background:#fff;cursor:zoom-in;position:relative;overflow:hidden}
+    .slide-img-wrap img{display:block;width:100%;height:auto;vertical-align:middle}
+    .slide-note{
+      padding:11px 15px;font-size:13.5px;line-height:1.68;color:var(--text);
+      border-top:1px solid var(--line);background:var(--soft);
+    }
+    .slide-note strong{color:var(--accent)}
+
+    /* Lightbox Modal */
+    .lightbox{
+      position:fixed;inset:0;z-index:9999;background:rgba(7,12,24,.92);
+      backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;
+      padding:24px;cursor:zoom-out;
+    }
+    .lightbox.open{display:flex}
+    .lightbox-inner{
+      max-width:min(1380px,96vw);max-height:92vh;display:flex;flex-direction:column;
+      align-items:center;gap:12px;cursor:default;
+    }
+    .lightbox-inner img{
+      max-width:100%;max-height:82vh;border-radius:10px;
+      box-shadow:0 24px 60px rgba(0,0,0,.55);background:#fff;
+    }
+    .lightbox-cap{
+      color:#e2e8f0;font-size:13.5px;text-align:center;max-width:920px;line-height:1.6;
+    }
+    .lightbox-close{
+      position:fixed;top:18px;right:22px;background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;
+      padding:7px 14px;font-size:13px;font-weight:700;
+    }
+    .lightbox-close:hover{background:rgba(255,255,255,.25)}
+
+    /* Mind Map / Module Jump Board */
+    .mm-board{
+      background:var(--svg-bg);border:1px solid var(--line);border-radius:15px;
+      padding:20px 22px;margin:18px 0 24px;
+    }
+    .mm-root-node{
+      display:inline-flex;align-items:center;gap:10px;
+      background:linear-gradient(110deg,#1e3a8a,#0f766e);color:#fff;
+      padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;
+      box-shadow:0 8px 20px rgba(30,58,138,.18);margin-bottom:16px;
+    }
+    .mm-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+    .mm-branch{
+      background:var(--paper);border:1px solid var(--line);border-top:3.5px solid var(--accent);
+      border-radius:12px;padding:14px 16px;box-shadow:0 4px 14px rgba(15,23,42,.04);
+    }
+    .mm-branch.teal{border-top-color:var(--accent2)}
+    .mm-branch.amber{border-top-color:#d97706}
+    .mm-branch-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      font-weight:800;font-size:14.5px;color:var(--text);margin-bottom:9px;
+      padding-bottom:7px;border-bottom:1px dashed var(--line);
+    }
+    .mm-jump{
+      border:1px solid #bfdbfe;background:#eff6ff;color:var(--accent);
+      border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;
+      cursor:pointer;white-space:nowrap;transition:.16s;
+    }
+    .mm-jump:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .mm-nodes{list-style:none;padding:0;margin:0;font-size:13.3px;line-height:1.68}
+    .mm-nodes li{
+      position:relative;padding:5px 0 5px 15px;border-left:2px solid var(--line);margin:4px 0 4px 4px;
+    }
+    .mm-nodes li::before{
+      content:'';position:absolute;left:-5px;top:13px;width:8px;height:8px;
+      border-radius:50%;background:var(--accent);
+    }
+    .mm-nodes .mm-key{font-weight:760;color:var(--text)}
+    .mm-nodes .mm-sub{color:var(--muted);font-size:12.5px;display:block;margin-top:1px}
+
+    /* Interactive Viva Quiz Accordion */
+    .quiz-wrap{margin-top:18px}
+    details.quiz-item{
+      border:1px solid var(--line);border-radius:11px;background:var(--soft);
+      margin:10px 0;padding:12px 16px;
+    }
+    details.quiz-item summary{
+      cursor:pointer;font-weight:700;font-size:15px;color:var(--text);
+      list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    details.quiz-item summary::-webkit-details-marker{display:none}
+    details.quiz-item summary::after{
+      content:'展开答辩要点 ▾';font-size:11.5px;font-weight:700;color:var(--accent);white-space:nowrap;
+    }
+    details.quiz-item[open] summary::after{content:'收起要点 ▴'}
+    details.quiz-item .quiz-ans{
+      margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);
+      font-size:14.5px;line-height:1.78;color:var(--text);
+    }
+
+    /* Mastery Checklist Tracker */
+    .mod-tracker-bar{
+      position:sticky;top:12px;z-index:20;
+      display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+      background:var(--paper);border:1.5px solid var(--accent);border-radius:13px;
+      padding:11px 18px;margin:14px 0 22px;box-shadow:0 10px 26px rgba(37,99,235,.10);
+      font-size:13px;
+    }
+    .mod-tracker-meter{flex:1;min-width:160px;height:7px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+    .mod-tracker-fill{height:100%;width:0%;background:linear-gradient(90deg,#2563eb,#0d9488);transition:width .25s}
+    .mod-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0 24px}
+    .mod-card{
+      background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--accent);
+      border-radius:12px;padding:13px 17px;transition:.18s;
+    }
+    .mod-card.is-done{border-left-color:#10b981;background:rgba(16,185,129,.08)}
+    .mod-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+    .mod-badge-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .mod-code{
+      font-family:ui-monospace,"SFMono-Regular",monospace;font-size:11.5px;font-weight:850;
+      background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;
+    }
+    .mod-name{font-size:15px;font-weight:800;color:var(--text)}
+    .mod-done-btn{
+      border:1px solid var(--line);background:var(--paper);color:var(--muted);
+      border-radius:8px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+    }
+    .mod-done-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .mod-card.is-done .mod-done-btn{background:#0f766e;color:#fff;border-color:#0f766e}
+    .mod-body{font-size:14px;line-height:1.72;color:var(--muted)}
+
+    .chapter-actions{
+      border-top:1px solid var(--line);padding:20px 43px 25px;
+      display:flex;gap:14px;justify-content:space-between;align-items:center;
+    }
+    .chapter-actions div{display:flex;gap:9px}
+    .chapter-actions button{
+      border:1px solid var(--line);border-radius:9px;padding:10px 14px;
+      font-size:12.5px;color:var(--text);background:var(--soft);font-weight:650;
+    }
+    .chapter-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+    .chapter-actions button:disabled{opacity:.42;cursor:not-allowed}
+    .chapter-actions .mark-read{background:#e8f0fe;color:#1e40af;border-color:#bfdbfe}
+    .chapter-actions .mark-read.done{background:#0f766e;color:#fff;border-color:#0f766e}
+
+    .rail{
+      position:sticky;top:0;height:100vh;overflow:auto;
+      padding:30px 15px 30px 0;color:var(--muted);scrollbar-width:thin;
+    }
+    .rail-title{font-size:10px;font-weight:850;letter-spacing:1.7px;margin:9px 0 14px}
+    .toc-item{
+      display:block;text-decoration:none;font-size:11.5px;padding:7px 8px 7px 12px;
+      line-height:1.55;color:var(--muted);border-left:2px solid var(--line);cursor:pointer;
+    }
+    .toc-item:hover{color:var(--accent);border-left-color:var(--accent);text-decoration:none}
+    .toc-item.sub{padding-left:21px;font-size:10.8px}
+    .rail-note{
+      margin-top:24px;padding:13px;border:1px solid var(--line);border-radius:10px;
+      background:var(--paper);font-size:11.5px;line-height:1.75;
+    }
+
+    body.dark{
+      --bg:#0b1120;--paper:#111827;--text:#e5edf9;--muted:#94a3b8;
+      --line:#243248;--soft:#172133;--accent:#60a5fa;--accent2:#5eead4;
+      --formula:#162238;--code:#070c17;--quote:#15223b;
+      --warn-bg:#2b2314;--warn-border:#e0a038;
+      --shadow:0 18px 48px rgba(0,0,0,.30);
+      --svg-bg:#0f172a;
+    }
+    body.dark .formula{border-color:#2b426b}
+    body.dark .paper thead th{background:#1b2c4a;color:#bfdbfe;border-color:#2e4a78}
+    body.dark .paper code{background:#1a2a47;color:#93c5fd}
+    body.dark .mini-card .tag{background:#1c3054;color:#93c5fd}
+    body.dark .mini-card .tag.teal{background:#133835;color:#5eead4}
+    body.dark .mini-card .tag.amber{background:#3a2b12;color:#fcd34d}
+    body.dark .callout-exam .callout-title{color:#f5c062}
+    body.dark .chapter-actions .mark-read{background:#1c3054;border-color:#33538c;color:#93c5fd}
+    body.dark .chapter-actions .mark-read.done{background:#0f766e;color:#fff}
+    body.dark .progress-bar{background:#1f2d44}
+    body.dark .mm-jump{background:#1c3054;border-color:#33538c;color:#93c5fd}
+    body.dark .mod-code{background:#1c3054;color:#93c5fd}
+
+    @media(max-width:1240px){
+      .layout{grid-template-columns:250px minmax(0,1fr)}
+      .rail{display:none}
+      .main{padding:24px 24px 70px}
+    }
+    @media(max-width:780px){
+      .layout{display:block}
+      .sidebar{position:relative;height:auto;max-height:290px;overflow:auto;padding:13px 12px 8px}
+      .brand{margin:0 8px}.brand-title{font-size:19px;margin-top:0}
+      .brand-sub,.side-label,.sbar-line,.side-bottom,.module-tag{display:none}
+      .chapter-links{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+      .chapter-link{flex:0 0 185px;font-size:11px;min-height:44px;margin:0;padding:8px}
+      .main{padding:14px 12px 55px}.hero{padding:21px;border-radius:12px}
+      .chapter-topline{padding:15px 20px 0}.paper{padding:9px 20px 22px;font-size:calc(var(--base) - 1px)}
+      .chapter-actions{padding:14px 18px;flex-wrap:wrap}
+    }
+    @media print{
+      .sidebar,.toolbar,.rail,.chapter-actions,.read-progress,.lightbox{display:none!important}
+      .layout{display:block}.main{padding:0}.hero{display:none}
+      .chapter-panel{display:block!important;box-shadow:none;border:none;break-after:page}
+      .paper{padding:8px 18px;color:#000}
+    }
+  </style>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(','\\)']],
+        displayMath: [['\\[','\\]']],
+        packages: {'[+]': ['ams']},
+        processEscapes: true
+      },
+      svg: { fontCache: 'global' },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] },
+      startup: {
+        typeset: false,
+        ready: () => {
+          MathJax.startup.defaultReady();
+          if (typeof window.renderCurrentMath === 'function') window.renderCurrentMath();
+        }
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+<div class="layout">
+  <!-- ================= LEFT SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="repo-pill-bar" role="navigation" aria-label="快捷入口">
+      <a class="repo-pill active-blue" href="#ch01">🤖 项目全解</a>
+      <a class="repo-pill gh-link" href="https://github.com/ThomasLewandovski/Recognitive-Robot-Mini-Project" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+    </div>
+    <div class="brand">
+      <span class="brand-kicker">EBU6350 · COGNITIVE ROBOTICS</span>
+      <div class="brand-title">迷宫自主探索<span style="color:#60a5fa">.</span></div>
+      <div class="brand-sub">Webots R2025a · e-puck2<br/>代码架构精讲 · 算法推演 · Viva 备考</div>
+    </div>
+    <div class="sbar-line"></div>
+    <div class="side-label">文档章节 / CHAPTERS</div>
+    <nav class="chapter-links" id="chapter-links">
+      <div class="module-tag">Part 1 · 项目基座与系统全局</div>
+      <button class="chapter-link" data-chapter="ch01">
+        <span class="nav-num">01</span>
+        <span class="nav-label">文件结构、红线规则与输出格式</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="ch02">
+        <span class="nav-num">02</span>
+        <span class="nav-label">系统架构、坐标系与物理标定</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+
+      <div class="module-tag">Part 2 · 核心算法逐模块精讲</div>
+      <button class="chapter-link" data-chapter="ch03">
+        <span class="nav-num">03</span>
+        <span class="nav-label">传感器融合、冰面打滑与运动控制</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="ch04">
+        <span class="nav-num">04</span>
+        <span class="nav-label">Task A：4-bit 建图与前沿探索</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="ch05">
+        <span class="nav-num">05</span>
+        <span class="nav-label">Task B：视觉标志分割与 ZNCC 识别</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="ch06">
+        <span class="nav-num">06</span>
+        <span class="nav-label">Task C：置信度自监控与四向重定位</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+
+      <div class="module-tag">Part 3 · 验收数据与 Viva 冲刺</div>
+      <button class="chapter-link" data-chapter="ch07">
+        <span class="nav-num">07</span>
+        <span class="nav-label">Task D 最短路、5 迷宫满分与工具链</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+      <button class="chapter-link" data-chapter="ch08">
+        <span class="nav-num">08</span>
+        <span class="nav-label">Viva 答辩题库与代码掌握自测</span>
+        <span class="nav-check" aria-hidden="true">✓</span>
+      </button>
+    </nav>
+    <div class="side-bottom">
+      <div class="badge">v1.0 · 动态维护版</div>
+      <div>控制器：<code>maze_explorer.py</code> (1,368 行)<br/>支持方向键 <code>←</code> / <code>→</code> 切章，点击图片可全屏放大。</div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN COLUMN ================= -->
+  <main class="main">
+    <div class="toolbar">
+      <div class="left">
+        <span class="eyebrow" id="current-part">CHAPTER 01 / 08</span>
+      </div>
+      <div class="tool-actions">
+        <button class="tool-btn" id="font-btn" type="button">字号 17</button>
+        <button class="tool-btn" id="theme-btn" type="button">🌓 深浅切换</button>
+        <button class="tool-btn" id="print-btn" type="button">🖨️ 打印/存PDF</button>
+        <button class="tool-btn" id="top-btn" type="button">↑ 顶部</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="mini">EBU6350 COGNITIVE ROBOTIC SYSTEMS · PROJECT HANDBOOK</div>
+      <h1>自主迷宫探索、SLAM 建图与置信度自监控系统</h1>
+      <p>面向团队代码研读、Viva 答辩与 4 页 IEEE RA-L 论文撰写的动态交互式项目文档。从仓库文件结构出发，逐行拆解 <code>maze_explorer.py</code> 四大任务（Task A–D）的数学模型、工程取舍与实测证据，后续可按你的反馈随时增量扩充。</p>
+      <div class="metrics">
+        <div class="metric"><strong>35.00 / 35</strong><span>5 个未见迷宫全满分</span></div>
+        <div class="metric"><strong>1.19 cm</strong><span>5 迷宫平均定位误差（限 ≤3cm）</span></div>
+        <div class="metric"><strong>-68.9%</strong><span>Task C 开启后误差降幅</span></div>
+        <div class="metric"><strong>21.8 min</strong><span>平均抵达终点仿真耗时（限 ≤60m）</span></div>
+      </div>
+    </section>
+
+    <div class="read-progress">
+      <span id="progress-label">0/8 章已读</span>
+      <div class="progress-bar"><div class="progress-inner"></div></div>
+      <span>进度自动保存在本地浏览器</span>
+    </div>
+
+    <!-- ==================== CHAPTER 01 ==================== -->
+    <article class="chapter-panel" data-chapter="ch01" data-short="01 文件结构与红线规则">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 01 · REPOSITORY &amp; RULES</span>
+        <span class="paper-section">Part 1 · 项目基座与系统全局</span>
+      </div>
+      <div class="paper">
+        <h1>仓库文件结构、规则红线与输出文件规范</h1>
+        <p>整个项目仓库按<strong>「官方仿真核心（ProjectPack） + 离线评测与可视化工具链（scripts） + 正式报告与图表（reports） + 动态文档网页（docs）」</strong>四层清晰解耦。无论你在本地 Windows/macOS 打开 Webots，还是在 Linux 服务器上做批量实验，都可以做到零侵入、可复现。</p>
+
+        <h2>1.1 完整目录树一览</h2>
+<pre><code>ebu6350_maze/
+├── README.md                                  # GitHub 仓库首页（含实测截图、论文图与快速运行指南）
+├── .gitignore                                 # 屏蔽 artifacts/、logs/、大型 MP4/ZIP 及裁判临时 CSV
+├── backup_starter/
+│   └── maze_explorer.m                        # 官方 MATLAB 起始模板备份（移出控制器目录防止 Webots 冲突）
+│
+├── ProjectPack/                               # ★ 核心 Webots R2025a 项目目录（打包提交/本地直跑主体）
+│   ├── worlds/
+│   │   ├── random_maze.wbt                    # [只读受保护] 官方 15×15 迷宫世界文件
+│   │   └── textures/sign_0.png .. sign_11.png # [只读受保护] 官方 12 张标志贴图纹理
+│   ├── protos/
+│   │   └── EpuckIce.proto                     # e-puck2 与低摩擦冰面物理原型定义
+│   ├── mazes/
+│   │   └── maze000.json .. maze999.json       # [只读受保护] 1,000 个随机迷宫布局 JSON（控制器严禁读取）
+│   └── controllers/
+│       ├── maze_supervisor/
+│       │   └── maze_supervisor.py             # [只读受保护] 官方裁判脚本（生成墙体、冰面、标志与真值）
+│       └── maze_explorer/                     # ★ 我们编写的机器人控制器目录（提交的核心目录）
+│           ├── maze_explorer.py               # 1,368 行完整 Python 控制器（覆盖 Task A–D，RULE_ON=True）
+│           ├── templates/sign_0..11.png       # 从 worlds/textures/ 复制的 12 张官方模板（合规本地读取）
+│           ├── check_outputs.m                # 官方 MATLAB 输出格式校验脚本
+│           ├── wallmap.csv                    # [输出] 15×15 整数墙图（0..15，无表头）
+│           ├── pose_log.csv                   # [输出] 32ms 步进位姿轨迹（time,x,y,heading，无表头）
+│           ├── signs_found.csv                # [输出] 识别到的标志表（去重保留最高分）
+│           ├── signs/sign_&lt;n&gt;.png             # [输出] 160×120 标志识别瞬间相机截图
+│           ├── confidence_log.csv             # [输出] Task C 规则触发时刻、置信度与修正量日志
+│           └── exploration_times.csv          # [输出] 探索起止时间、到达终点时间与覆盖统计
+│
+├── scripts/                                   # 离线验证、自动化实验与可视化工具链（不参与控制器运行）
+│   ├── check_outputs.py                       # 与 check_outputs.m 100% 等价的 Python 格式检查器
+│   ├── evaluate_run.py                        # 按任务书 Section 8.1 自动读取裁判真值并计算 35 分细则得分
+│   ├── run_sim.py                             # 单次无头 Webots 仿真启动封装（支持指定 MAZE_MAP / SEED）
+│   ├── run_parallel_bench.py                  # 多核并行多迷宫压力测试脚本
+│   ├── run_task_c_experiment.py               # Task C 6 次 600s 对照实验（3×ON vs 3×OFF）自动跑测与画图
+│   ├── visualize_run.py                       # 生成 2D SLAM 总览图（slam_overview_*.png）与回放视频
+│   ├── live_demo_ui.py                        # 3 联屏实时 Web 演示控制台（3D 迷宫 + 第一人称相机 + 射线 SLAM）
+│   ├── edit_demo_video.py                     # 裁切末尾静止段、三段变速压缩至 4m37s 并烧录 6 项英文标注
+│   └── generate_report_figures.py             # 300 DPI IEEE RA-L 论文级高清图表生成脚本
+│
+├── reports/                                   # 正式文档、图表与论文模板
+│   ├── IEEE-LRA-Word-template.docx            # 官方 2026 双栏 IEEE RA-L Word 模板（已核验可用）
+│   ├── experiments/
+│   │   └── TaskC_自监控假设与对照实验分析.md   # Task C 测试前正式数值假设与 6 组实验统计报告
+│   └── figures/                               # 7 张 300 DPI 实测截图与论文图表 PNG
+│
+└── docs/                                      # ★ 当前动态公共介绍网页（GitHub Pages 根目录）
+    ├── .nojekyll                              # 关闭 Jekyll 解析以秒级静态托管
+    ├── index.html                             # 本交互式项目精讲网页
+    └── assets/*.png                           # 网页内嵌高清截图与图表副本</code></pre>
+
+        <h2>1.2 课程规则红线与合规核验</h2>
+        <div class="callout-exam">
+          <div class="callout-title">⚠️ Viva 必知红线（Section 3 Academic &amp; Technical Rules）</div>
+          <ol>
+            <li><strong>1,002 个官方文件零修改</strong>：已通过 SHA-256 与原始 <code>ProjectPack_v2.zip</code> 逐一比对，<code>worlds/random_maze.wbt</code>、<code>controllers/maze_supervisor/maze_supervisor.py</code> 及 <code>mazes/maze000..999.json</code> 共有 <strong>0 处改动</strong>。</li>
+            <li><strong>严格传感器隔离</strong>：<code>maze_explorer.py</code> 运行期间仅读取本目录下的 <code>templates/sign_0..11.png</code>；绝不调用 Webots <code>Supervisor</code> API，绝不读取 <code>mazes/</code>、<code>maze_run.csv</code> 或 <code>run_truth.csv</code>。</li>
+            <li><strong>无控制器冲突</strong>：原 MATLAB 起始文件 <code>maze_explorer.m</code> 已备份移至 <code>backup_starter/</code>，确保 Webots 自动加载 Python 控制器 <code>maze_explorer.py</code>。</li>
+            <li><strong>默认提交开关</strong>：<code>RULE_ON = True</code> 且 <code>TASK_C_TRIAL_MODE = False</code>，确保评审直接点击运行即可跑完全图探索 + 自监控 + Task D 冲刺。</li>
+          </ol>
+        </div>
+
+        <h2>1.3 六类输出文件格式与增量防丢机制</h2>
+        <p>为防止长仿真中途被强停导致 CSV 为空，控制器采用<strong>「每进入一个新格子增量全量刷新汇总 CSV，每 60 步刷盘一次 <code>pose_log.csv</code>，检测到 <code>SimStop</code> 时兜底落盘」</strong>的双保险策略：</p>
+        <table>
+          <thead>
+            <tr><th>输出文件</th><th>格式与表头要求</th><th>核心写入逻辑</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>wallmap.csv</code></td><td>15×15 整数矩阵（<code>0..15</code>），<strong>无表头</strong>；未访问格填 <code>15</code></td><td>N=1, E=2, S=4, W=8 按位叠加；<code>flush_summary_files()</code> 每次进新格覆写</td></tr>
+            <tr><td><code>pose_log.csv</code></td><td><code>time,x,y,heading</code>，<strong>无表头</strong>；<code>time</code> 严格递增，<code>heading ∈ [-π, π]</code></td><td><code>step_sim()</code> 每 32ms 追加一行，每 60 步（约 1.92s）调用 <code>flush()</code></td></tr>
+            <tr><td><code>signs_found.csv</code></td><td>表头 <code>number,score,row,col,side,time</code></td><td>按数字 0–11 去重，保留最高 NCC 得分记录并升序输出</td></tr>
+            <tr><td><code>signs/sign_&lt;n&gt;.png</code></td><td>160×120 RGB PNG 截图</td><td>每次刷新某数字的最高分时同步保存当前原始相机帧</td></tr>
+            <tr><td><code>confidence_log.csv</code></td><td>表头 <code>time,confidence,dx,dy,dheading</code></td><td><code>time</code> 记规则<strong>决策触发时刻</strong>（非校位结束时刻），<code>dx,dy,dheading</code> 记净修正量</td></tr>
+            <tr><td><code>exploration_times.csv</code></td><td>表头 <code>explore_start_s,explore_end_s,explore_duration_s,goal_reached_s,cells_visited,signs_found</code></td><td>离开起点 (1,1) 时记 <code>explore_start_s</code>，完探记 <code>explore_end_s</code>，进 (15,15) 记 <code>goal_reached_s</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2>1.4 模块全景导航（点击直达对应章节）</h2>
+        <div class="mm-board">
+          <div class="mm-root-node">🤖 maze_explorer.py (1,368 行) — 四大核心模块</div>
+          <div class="mm-branches">
+            <div class="mm-branch">
+              <div class="mm-branch-head"><span>1. 状态估计与冰面恢复</span><button class="mm-jump" onclick="goToChapter('ch03')">跳到第 03 章 →</button></div>
+              <ul class="mm-nodes">
+                <li><span class="mm-key">陀螺仪主导航向</span><span class="mm-sub"><code>g[2]/7510</code> 零偏积分，避开转向 8% 轮滑</span></li>
+                <li><span class="mm-key">双轨位姿与打滑检测</span><span class="mm-sub"><code>(x,y)</code> 与非打滑参考 <code>(x_grip, y_grip)</code> 并行维护</span></li>
+              </ul>
+            </div>
+            <div class="mm-branch teal">
+              <div class="mm-branch-head"><span>2. Task A &amp; D 建图与规划</span><button class="mm-jump" onclick="goToChapter('ch04')">跳到第 04 章 →</button></div>
+              <ul class="mm-nodes">
+                <li><span class="mm-key">GridMap 4-bit 双向墙图</span><span class="mm-sub">自动同步相邻格共享墙，减少重复转向扫描</span></li>
+                <li><span class="mm-key">前沿 BFS + 终点锁存</span><span class="mm-sub">全图完探后自动切换 <code>plan_shortest_to_goal</code></span></li>
+              </ul>
+            </div>
+            <div class="mm-branch">
+              <div class="mm-branch-head"><span>3. Task B 视觉标志识别</span><button class="mm-jump" onclick="goToChapter('ch05')">跳到第 05 章 →</button></div>
+              <ul class="mm-nodes">
+                <li><span class="mm-key">蓝底连通域 + 几何门控</span><span class="mm-sub">排除浅蓝冰面与近距截断（防 10/11 误判）</span></li>
+                <li><span class="mm-key">12×25 平移 ZNCC 匹配</span><span class="mm-sub"><code>R - 0.35B</code> 白字特征，5 迷宫零误报</span></li>
+              </ul>
+            </div>
+            <div class="mm-branch amber">
+              <div class="mm-branch-head"><span>4. Task C 置信度自监控</span><button class="mm-jump" onclick="goToChapter('ch06')">跳到第 06 章 →</button></div>
+              <ul class="mm-nodes">
+                <li><span class="mm-key">指数置信度模型</span><span class="mm-sub">融合打滑量、墙距残差与未校距离，<code>C &lt; 0.65</code> 触发</span></li>
+                <li><span class="mm-key">四向 ToF 拓扑重定位</span><span class="mm-sub">圆均值亚格相位 + 5×5 射线匹配，误差直降 68.9%</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 02 ==================== -->
+    <article class="chapter-panel" data-chapter="ch02" data-short="02 系统架构与物理模型">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 02 · ARCHITECTURE &amp; PHYSICS</span>
+        <span class="paper-section">Part 1 · 项目基座与系统全局</span>
+      </div>
+      <div class="paper">
+        <h1>系统总体架构、世界坐标系与底层物理标定</h1>
+        <p>理解整个控制器之前，必须先吃透两件事：一是数据如何在感知、建图、识别、自监控与控制五大模块间闭环流转；二是 e-puck2 在 <code>EpuckIce.proto</code> 中的精确几何与传感器标定参数。</p>
+
+        <h2>2.1 系统总体架构与自监控闭环</h2>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📊 Report Fig. 1 · 系统架构与 Task C 闭环框图</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/system_architecture.png" alt="System Architecture Diagram"/>
+          </div>
+          <div class="slide-note">
+            <strong>架构亮点：</strong>所有感知、SLAM、视觉标志识别、置信度评估与主动重定位均严格运行在机载传感器闭环上。当 <code>C(t) &lt; 0.65</code> 时，Task C 模块打断正常前沿探索，驱动机器人原地四向扫描 ToF 并回写 <code>(dx, dy)</code> 修正状态估计器，随后恢复探索。
+          </div>
+        </div>
+
+        <h2>2.2 15×15 迷宫坐标系与 4-bit 墙体编码</h2>
+        <p>迷宫由 \(15 \times 15\) 个正方形单元格组成，单格边长 \(L = 0.25\text{ m}\)，墙体厚度 \(0.02\text{ m}\)（半厚 \(w_{\text{half}} = 0.01\text{ m}\)）。行号 \(r \in [1, 15]\) 自北向南递增（对应世界坐标 \(-y\) 方向），列号 \(c \in [1, 15]\) 自西向东递增（对应世界坐标 \(+x\) 方向）：</p>
+        <div class="formula">
+          \[
+          x_{\text{center}}(r, c) = (c - 0.5) \cdot 0.25, \qquad y_{\text{center}}(r, c) = -(r - 0.5) \cdot 0.25
+          \]
+        </div>
+        <ul>
+          <li><strong>起点 <code>(1, 1)</code></strong>：世界坐标 \((0.125, -0.125)\text{ m}\)，初始朝东 \(\theta = 0\text{ rad}\)。</li>
+          <li><strong>终点 <code>(15, 15)</code></strong>：世界坐标 \((3.625, -3.625)\text{ m}\)（迷宫右下角红色地砖）。</li>
+          <li><strong>四向编码（<code>DIR_NAME / DIR_BIT / DIR_ANGLE</code>）</strong>：北 <code>N</code>（bit=<code>1</code>, \(+\pi/2\)）、东 <code>E</code>（bit=<code>2</code>, \(0\)）、南 <code>S</code>（bit=<code>4</code>, \(-\pi/2\)）、西 <code>W</code>（bit=<code>8</code>, \(\pi\)）。每格墙码为四向之和 \(m \in [0, 15]\)，未访问格统一填 <code>15</code>。</li>
+        </ul>
+
+        <h2>2.3 e-puck2 传感器与物理参数标定表</h2>
+        <table>
+          <thead>
+            <tr><th>设备 / 物理量</th><th>代码常量</th><th>精确标定值与物理意义</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>仿真步长</td><td><code>basicTimeStep</code></td><td><code>32 ms</code>（<code>0.032 s</code>）；所有里程计、陀螺仪积分均以此步长推进</td></tr>
+            <tr><td>差速轮参数</td><td><code>R_WHEEL</code> / <code>AXLE</code> / <code>MAX_WHEEL_VEL</code></td><td>轮半径 \(r = 0.020\text{ m}\)，轮距 \(b = 0.052\text{ m}\)，最大角速度 \(7.536\text{ rad/s}\)</td></tr>
+            <tr><td>陀螺仪 Z 轴</td><td><code>GYRO_SCALE = 7510.0</code></td><td><code>EpuckIce.proto</code> 原始读数需除以 <code>7510.0</code> 转为 \(\text{rad/s}\)；零偏近乎为 0，全图 36 分钟航向漂移 \(&lt; 0.8^\circ\)</td></tr>
+            <tr><td>前向 ToF 激光</td><td><code>TOF_OFFSET = 0.034</code></td><td>安装在机器人中心前方 \(3.4\text{ cm}\)；通过 8 点分段线性查找表 <code>np.interp</code> 将原始值反演为激光面距离，再加 <code>0.034 m</code> 得<strong>机器人中心到墙面距离</strong></td></tr>
+            <tr><td>彩色相机</td><td><code>cam_w=160, cam_h=120</code></td><td>水平视场角 \(\text{FOV} = 0.84\text{ rad}\)，像素焦距 \(f_x = 80 / \tan(0.42) \approx 179.2\text{ px}\)；采样周期设为 <code>6 * dt = 192 ms</code> 以降低 6× 渲染负载</td></tr>
+            <tr><td>8 路红外</td><td><code>ps0 .. ps7</code></td><td>Task C 600s 对比实验中用于触发 <code>max(ps) &gt; 1000</code> 撞墙中止条件</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout-exam">
+          <div class="callout-title">💡 Viva 加分工程发现：为什么原地转向速度不能拉满到 7.536 rad/s？</div>
+          <p>我们在调优耗时时发现一个非常隐蔽的物理现象：Webots 中 <code>EpuckIce.proto</code> 的轮子几何体是 <strong>24 边形棱柱近似圆柱</strong>。当原地转向轮速 \(\omega \ge 3.5\text{ rad/s}\) 时，多边形棱角与地面碰撞会产生剧烈的<strong>旋转粘滑微卡滞（stick-slip micro-stalls）</strong>，导致 90° 转向在 \(\omega = 6.0\) 时反倒耗时 <code>2.37 s</code>；而降到实测全局最优点 \(\omega \approx 3.05\text{–}3.4\text{ rad/s}\) 时，卡滞消失，90° 转向仅需 <code>0.736 s</code>，直接把全图探索时间压缩了 3 倍！</p>
+        </div>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 03 ==================== -->
+    <article class="chapter-panel" data-chapter="ch03" data-short="03 传感器融合与冰面恢复">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 03 · ODOMETRY &amp; ICE RECOVERY</span>
+        <span class="paper-section">Part 2 · 核心算法逐模块精讲</span>
+      </div>
+      <div class="paper">
+        <h1>传感器融合、低摩擦冰面打滑检测与底层运动控制</h1>
+        <p>迷宫中随机布置了 <strong>2 块低摩擦冰面（\(\mu = 0.05\)）</strong>。当 e-puck2 一侧车轮压上冰面时，该轮空转打滑，如果只靠双轮编码器做纯航位推算，航向角和前向位移都会瞬间崩坏。本节拆解 <code>step_sim()</code>（第 660–766 行）与 <code>drive_straight_segment()</code>（第 818–900 行）如何彻底化解这一难题。</p>
+
+        <h2>3.1 陀螺仪主导的里程计融合公式</h2>
+        <p>在每个 32 ms 步长中，先读取左右轮编码器增量 \(\Delta s_L, \Delta s_R\) 与 Z 轴陀螺仪角速度 \(\omega_z = g[2] / 7510\)：</p>
+        <div class="formula">
+          \[
+          \Delta\theta_{\text{gyro}} = \omega_z \cdot \Delta t, \qquad \Delta\theta_{\text{enc}} = \frac{\Delta s_R - \Delta s_L}{b}, \qquad \Delta s = \frac{\Delta s_L + \Delta s_R}{2}
+          \]
+          \[
+          x_{k+1} = x_k + \Delta s \cos\!\left(\theta_k + \tfrac{1}{2}\Delta\theta_{\text{gyro}}\right), \qquad y_{k+1} = y_k + \Delta s \sin\!\left(\theta_k + \tfrac{1}{2}\Delta\theta_{\text{gyro}}\right), \qquad \theta_{k+1} = \mathrm{wrap}_\pi(\theta_k + \Delta\theta_{\text{gyro}})
+          \]
+        </div>
+        <p><strong>为什么航向完全信任陀螺仪而不是编码器？</strong>因为任务书底层物理测试表明，e-puck2 原地转向时轮编码器存在约 <code>8%</code> 的系统性滑移，而陀螺仪零偏几乎为零，采用中点法（Midpoint Integration）结合 \(\Delta\theta_{\text{gyro}}\) 可以将全图航向误差压在 \(1^\circ\) 以内。</p>
+
+        <h2>3.2 双轨状态估计：非打滑参考轨迹 <code>(x_grip, y_grip)</code></h2>
+        <p>当单轮压上冰面空转时，空转轮的编码器读数会远大于抓地轮（例如 \(\Delta s_R \gg \Delta s_L\)），导致均值位移 \(\Delta s = \frac{1}{2}(\Delta s_L + \Delta s_R)\) 虚高，进而产生数厘米的纵向位置漂移。我们的核心创新是在主位姿 <code>(x, y)</code> 之外，<strong>并行维护一条“抓地轮参考轨迹” <code>(x_grip, y_grip)</code></strong>：</p>
+        <ul>
+          <li>定义每步的编码器-陀螺仪角速度失配量：\(e_{\text{slip}} = |\Delta\theta_{\text{enc}} - \Delta\theta_{\text{gyro}}|\)。</li>
+          <li><strong>仅在直行阶段</strong>（<code>is_driving_straight=True</code> 且双轮前转）且 \(e_{\text{slip}} &gt; 0.024\text{ rad}\)（<code>SLIP_DEADZONE_RAD</code>）时，判定发生了冰面单轮打滑：
+            <ul>
+              <li>抓地参考位移取双轮较小值：\(\Delta s_{\text{grip}} = \min(\Delta s_L, \Delta s_R)\)（剔除空转轮虚增的距离）。</li>
+              <li>同时把超死区的滑移量折算成等效平移不确定度累加进 Task C 的 <code>sigma_slip</code>：\(\Delta\sigma_{\text{slip}} = \frac{b}{2}(e_{\text{slip}} - 0.024)\)。</li>
+            </ul>
+          </li>
+          <li>为什么故意保留主位姿 <code>(x, y)</code> 走标准均值位移、而把 <code>(x_grip, y_grip)</code> 作为 Task C 主动重定位的先验？一方面让 <code>RULE_ON=False</code> 时能真实暴露冰面漂移（严格满足 Task C 对照实验设计要求），另一方面在 <code>RULE_ON=True</code> 触发四向重定位时，<code>(x_grip, y_grip)</code> 能提供极准的候选格先验，彻底避免“整格跳错（cell aliasing）”！</li>
+        </ul>
+
+        <h2>3.3 底层运动原语与提速设计</h2>
+        <div class="card-grid">
+          <div class="mini-card">
+            <span class="tag">turn_to()</span>
+            <h4>三段式陀螺仪闭环转向</h4>
+            <p>误差 \(&gt;0.30\text{ rad}\) 用 <code>3.4 rad/s</code> 避开粘滑卡滞；\(0.10\text{–}0.30\) 降为 <code>2.2</code>；精调段按 \(14|e|\) 比例减速，收敛至 \(|e| &lt; 0.015\text{ rad}\)（约 \(0.86^\circ\)）后刹停 1 步。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag teal">drive_straight_segment()</span>
+            <h4>直行航向 PD 保持 + 冰面稳态</h4>
+            <p>巡航速度最高 <code>6.8 rad/s</code>，根据航向偏差做差速纠偏；当单轮压冰导致机身偏航时，陀螺仪闭环立刻加大另一轮反向差速拉回走廊中线，防止蹭墙。</p>
+          </div>
+          <div class="mini-card">
+            <span class="tag amber">follow_cell_path()</span>
+            <h4>最多 4 格合并直行加速</h4>
+            <p>经过已访问走廊或 Task D 冲刺时，自动将连续同向的最多 4 个格子合并为一次长直行段，省去每格停顿加减速，将全图仿真耗时从 40+ 分钟压到 <strong>20–23 分钟</strong>。</p>
+          </div>
+        </div>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 04 ==================== -->
+    <article class="chapter-panel" data-chapter="ch04" data-short="04 Task A 建图与前沿探索">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 04 · TASK A MAPPING &amp; FRONTIER</span>
+        <span class="paper-section">Part 2 · 核心算法逐模块精讲</span>
+      </div>
+      <div class="paper">
+        <h1>Task A：4-bit 在线墙图构建、前沿探索与常规纠偏</h1>
+        <p>Task A 要求探索完迷宫中<strong>所有可达格子</strong>（且最后一步才能进入终点 <code>(15, 15)</code>），并输出准确率 \(\ge 95\%\) 的 <code>wallmap.csv</code> 和平均误差 \(\le 3\text{ cm}\) 的 <code>pose_log.csv</code>。我们的实测结果在 5 个迷宫上均达到了 <strong>100% 覆盖率 + 100% 建图准确率</strong>。</p>
+
+        <h2>4.1 <code>GridMap</code> 双向墙体同步与边界预设</h2>
+        <p><code>GridMap</code>（第 331–500 行）为每个格子 \((r, c)\) 维护四向两个布尔矩阵：<code>known[r][c][d]</code> 与 <code>wall[r][c][d]</code>。</p>
+        <ul>
+          <li><strong>外边界预设</strong>：初始化时直接将迷宫最外圈（\(r=1\) 的北墙、\(r=15\) 的南墙、\(c=1\) 的西墙、\(c=15\) 的东墙）设为已知有墙，省去大量无意义的朝外转头扫描。</li>
+          <li><strong>共享墙自动双向同步（<code>set_wall()</code>）</strong>：一旦在 \((r, c)\) 测得方向 \(d\) 有/无墙，立即同步设置相邻格 \((r+\Delta r_d, c+\Delta c_d)\) 的反方向 <code>(d+2)%4</code> 为同一状态。这意味着机器人进入新格时，来向那面墙已经已知，无需回头复测！</li>
+          <li><strong>墙体判据</strong>：静止中位数 ToF 距离 \(d_{\text{meas}} &lt; 0.22\text{ m}\) 判为有墙（单格中心到本侧墙面理论距离为 \(0.125 - 0.01 = 0.115\text{ m}\)，到下一格对墙为 \(0.365\text{ m}\)，<code>0.22 m</code> 处于极宽的安全分离带正中）。</li>
+        </ul>
+
+        <h2>4.2 前沿探索规划（<code>plan_to_nearest_frontier()</code>）</h2>
+        <p>每完成当前格的四向测墙后，规划器以当前格为起点在<strong>已探明无墙连通图</strong>上运行广度优先搜索（BFS），寻找最近的未访问可达格（Frontier）：</p>
+        <ol>
+          <li><strong>严格锁定终点</strong>：在探索阶段（<code>allow_goal=False</code>），严禁把 <code>GOAL_CELL = (15, 15)</code> 加入前沿目标或途经节点，保证绝不提前误入终点。</li>
+          <li><strong>低转向偏好</strong>：BFS 扩展邻居时优先沿着当前朝向继续直走，其次左/右转，最后掉头，天然形成高效流畅的走廊连贯探索轨迹。</li>
+          <li><strong>完探判定</strong>：当 BFS 再也找不到任何除 <code>(15, 15)</code> 外的未访问可达格时，立刻标记 <code>explore_end_s</code>，切换至 Task D 终点冲刺。</li>
+        </ol>
+
+        <h2>4.3 两阶段单格感知（<code>sense_cell_walls()</code>）</h2>
+        <p>进入新格 \((r, c)\) 后，<code>sense_cell_walls()</code>（第 1186–1235 行）按最省时的两阶段顺序工作：</p>
+        <ol>
+          <li><strong>阶段一（快速 ToF 测未知墙）</strong>：把所有 <code>not known[r][c][d]</code> 的方向按与当前航向夹角从小到大排序，逐一转向测 2 次 ToF 中位数写图；若测出无墙（走廊通畅），顺便抓一帧相机做远距标志预检；若测出有墙，检查是否触发 Task C 墙距残差异常。</li>
+          <li><strong>阶段二（定向近距核查标志墙）</strong>：此时四面墙已 100% 已知。依据任务书先验——标志只贴在<strong>“本侧有墙且正对面畅通”</strong>的走廊正对墙面上，仅对满足 <code>wall[d] and not wall[(d+2)%4]</code> 且尚未高分识别过的墙面调用 <code>inspect_close_wall_for_sign()</code>，既不漏扫任何标志，又跳过大量死角与双侧墙，大幅提速。</li>
+        </ol>
+
+        <h2>4.4 常规面对已知墙单轴纠偏（<code>apply_routine_wall_correction()</code>）</h2>
+        <p>每当机器人面对一面<strong>已知近墙</strong>（\(d_{\text{meas}} &lt; 0.21\text{ m}\)）时，可用 ToF 测距反推出沿该轴的理论坐标（例如朝东面墙时 \(x_{\text{implied}} = c \cdot 0.25 - 0.01 - d_{\text{meas}}\)），得到墙距残差 \(\text{innov} = x_{\text{implied}} - x\)：</p>
+        <ul>
+          <li>当 \(|\text{innov}| &lt; 2.8\text{ cm}\)（<code>ROUTINE_WALL_GATE_M</code>）时，属于正常机械小漂移，施加 \(0.85 \times \text{innov}\) 的平滑阻尼纠偏并清零 <code>dist_unchecked</code>。</li>
+          <li>当 \(|\text{innov}| \ge 3.4\text{ cm}\)（<code>WALL_ANOMALY_THRESH_M</code>）时，<strong>拒绝盲目微调</strong>，直接判定发生了异常位姿偏移（如冰面打滑后遗症），把残差写入 <code>sigma_wall</code> 拉低置信度，交给 Task C 做全向主动重定位！</li>
+        </ul>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 05 ==================== -->
+    <article class="chapter-panel" data-chapter="ch05" data-short="05 Task B 视觉标志识别">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 05 · TASK B SIGN RECOGNITION</span>
+        <span class="paper-section">Part 2 · 核心算法逐模块精讲</span>
+      </div>
+      <div class="paper">
+        <h1>Task B：160×120 视觉标志分割、多偏移 ZNCC 模板匹配与零误报机制</h1>
+        <p>迷宫墙面上随机贴有 12 个 \(0.08\text{ m} \times 0.08\text{ m}\) 的亮蓝底白字数字标志（<code>0–11</code>）。难点在于：走廊地面有<strong>浅蓝偏白的低摩擦冰面</strong>容易干扰颜色分割；机器人靠墙太近或斜看时，两位数 <code>10</code> / <code>11</code> 边缘被画面裁切极易误认成 <code>0</code> / <code>1</code>。<code>SignRecognizer</code>（第 149–324 行）通过四道防线实现了 <strong>5 迷宫 58/60 识别、0 误报</strong>。</p>
+
+        <h2>5.1 强蓝色像素过滤与两级连通域定位</h2>
+        <div class="formula">
+          \[
+          \text{BlueMask}(x,y) = (B &gt; 80) \;\wedge\; (B - R &gt; 40) \;\wedge\; (B - G &gt; 15)
+          \]
+        </div>
+        <ul>
+          <li><strong>为什么能彻底排除冰面？</strong>低摩擦冰面呈浅灰蓝（\(R, G, B\) 三通道均高且差值小），而官方数字标志为高饱和纯蓝底（\(B - R &gt; 40\)），单靠这一条组合不等式即可把冰面像素过滤干净。</li>
+          <li><strong>2×2 下采样 BFS + 原分辨率框精修</strong>：先对 <code>120×160</code> 掩膜做 2×2 下采样寻找最大连通域（提速 4× 并滤除孤立噪点），再回到原始分辨率局部窗口 <code>[bx0-2, bx1+2]</code> 精修到像素级精确外接框 <code>(x0, y0, x1, y1)</code>。</li>
+        </ul>
+
+        <h2>5.2 几何完整度门控（彻底杜绝 <code>10/11</code> 截断误判）</h2>
+        <p>在送入模板匹配前，外接框必须同时通过 4 项严格几何校验（第 274–288 行）：</p>
+        <table>
+          <thead>
+            <tr><th>门控项</th><th>阈值条件</th><th>工程防护作用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>边界留白</td><td><code>x0 ≥ 3, x1 ≤ 156, y0 ≥ 3, y1 ≤ 116</code></td><td>保证标志完整入镜，绝不对被视野边缘切掉一半的 <code>10/11</code> 做识别</td></tr>
+            <tr><td>像素尺度</td><td><code>22 ≤ bw ≤ 116</code> 且 <code>22 ≤ bh ≤ 112</code></td><td>排除过远模糊噪点与贴脸畸变帧</td></tr>
+            <tr><td>正方形长宽比</td><td><code>0.72 ≤ bw / bh ≤ 1.38</code></td><td>剔除大倾角透视拉扁帧，确保接近正对墙面拍摄</td></tr>
+            <tr><td>蓝底填充率 &amp; 对比度</td><td><code>fill_ratio ≥ 0.38</code> 且 <code>ptp(feat) ≥ 45.0</code></td><td>确认框内同时存在深蓝底与高对比度白色数字笔画</td></tr>
+          </tbody>
+        </table>
+
+        <h2>5.3 白字增强特征与 <code>12 × 25</code> 预计算平移 ZNCC</h2>
+        <p>官方模板 <code>templates/sign_0..11.png</code> 为 <code>128×128</code>，外圈 8 像素为黑框，我们精确裁剪蓝色内部 <code>[8:120, 8:120]</code> 缩放到 <code>40×40</code>，并提取<strong>白字高对比度特征图</strong>：</p>
+        <div class="formula">
+          \[
+          F = R - 0.35 B
+          \]
+        </div>
+        <p>在蓝底区域 \(R \approx 20, B \approx 220 \Rightarrow F \ll 0\)，在白字区域 \(R \approx 255, B \approx 255 \Rightarrow F \gg 0\)，比普通灰度图对比度提升近一倍，且对走廊阴影光照变化天然不敏感。</p>
+        <p>为抵消真实拍摄时外接框 1–2 像素的抖动偏差，初始化时对 12 个模板各预生成 \(5 \times 5 = 25\) 个平移偏移（\(\Delta x, \Delta y \in \{-2,-1,0,1,2\}\)）的零均值单位向量，组成张量 <code>templates[12, 25, 1600]</code>。识别时只需一次矩阵张量积 <code>np.tensordot</code> 即可在 <strong>&lt; 1 ms</strong> 内算出全部 300 个零均值归一化互相关（ZNCC）得分，最后通过<strong>双门限判决</strong>：</p>
+        <div class="formula">
+          \[
+          s_{\text{best}} \ge 0.72 \quad \wedge \quad (s_{\text{best}} - s_{\text{second}}) \ge 0.055
+          \]
+        </div>
+
+        <h2>5.4 视觉测距交叉定位与近距后退重拍</h2>
+        <ul>
+          <li><strong>单目焦距测距</strong>：利用标志蓝色内部真实高度 \(H = 0.070\text{ m}\) 与像素高度 \(b_h\) 推算视觉距离 \(d_{\text{vis}} = 0.070 \cdot f_x / b_h\)，结合 ToF 距离与当前格坐标，将识别结果精确绑定到具体的 <code>(row, col, side)</code> 墙面。</li>
+          <li><strong>贴墙自动微退（<code>inspect_close_wall_for_sign()</code>）</strong>：若在当前格中心面对近墙发现强蓝色像素但因太近导致视野裁切，机器人会自动沿反方向轻退约 <code>6 cm</code> 拉开视距再抓拍，识别完立即回到格心，确保哪怕走廊很短也能清晰拍全 <code>10</code> 和 <code>11</code>。</li>
+        </ul>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 06 ==================== -->
+    <article class="chapter-panel" data-chapter="ch06" data-short="06 Task C 自监控与重定位">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 06 · TASK C SELF-MONITORING</span>
+        <span class="paper-section">Part 2 · 核心算法逐模块精讲</span>
+      </div>
+      <div class="paper">
+        <h1>Task C：传感器证据型置信度模型、四向 ToF 主动重定位与对照实验</h1>
+        <p>Task C 是整个认知机器人项目的灵魂所在：机器人不能只“埋头走”，还必须具备<strong>元认知（Metacognition）能力</strong>——实时判断“我现在有多大把握知道自己在哪”，一旦置信度跌破阈值，立刻中断探索并主动采取感知动作恢复位姿，且绝不能在误差本来就很小（\(&lt; 3\text{ cm}\)）时盲目乱触发。</p>
+
+        <h2>6.1 传感器证据型置信度公式（无任何真值偷看）</h2>
+        <p>在每个 32 ms 步长中，控制器融合三项纯机载传感器证据合成等效位姿不确定度 \(u_{\text{total}}\)（单位：米），再经指数函数映射为 \(C(t) \in (0, 1]\)（第 720–721 行）：</p>
+        <div class="formula">
+          \[
+          u_{\text{total}}(t) = \sigma_{\text{slip}}(t) + \sigma_{\text{wall}}(t) + \min\!\left(0.010,\; 0.0015 \cdot d_{\text{unchecked}}(t)\right)
+          \]
+          \[
+          C(t) = \exp\!\left(-\frac{u_{\text{total}}(t)}{0.075}\right), \qquad \text{触发规则：} C(t) &lt; 0.65 \;\;(\text{等价于 } u_{\text{total}} &gt; 3.23\text{ cm})
+          \]
+        </div>
+        <ul>
+          <li>\(\sigma_{\text{slip}}\)：直行阶段编码器与陀螺仪失配超死区（\(0.024\text{ rad}\)）累加的等效滑移距离——直接捕获<strong>低摩擦冰面打滑</strong>。</li>
+          <li>\(\sigma_{\text{wall}}\)：面对墙面时 ToF 测距残差 \(|\text{innov}| \ge 3.4\text{ cm}\) 时写入的<strong>墙距异常证据</strong>——捕获任何隐性累积漂移。</li>
+          <li>\(\min(0.010, 0.0015 \cdot d_{\text{unchecked}})\)：未校验行驶距离带来的温和辅助衰减（封顶 \(1.0\text{ cm}\)），<strong>永远不会单独导致误触发</strong>，从而保证了“零无谓触发（<code>0 firings &lt; 3 cm</code>）”！</li>
+        </ul>
+
+        <h2>6.2 四向 ToF 主动重定位算法（<code>run_active_pose_check()</code>）</h2>
+        <p>当 <code>RULE_ON=True</code> 且 \(C(t) &lt; 0.65\)（且距上次校位超过 3 秒冷却期），记录决策时刻 <code>(t_dec, conf_dec)</code>，立刻暂停探索，执行两步精密重定位（第 1086–1180 行）：</p>
+        <ol>
+          <li><strong>Step 1：加权圆均值求亚格相位 \((f_x, f_y) \in [0, 0.25)\)</strong>。原地旋转四向（N/E/S/W）各取 3 次 ToF 中位数 \(d_0, d_1, d_2, d_3\)。对每个有效读数（\(&lt; 1.65\text{ m}\)），墙面必落在格距 \(0.25\text{ m}\) 的整数倍加减半墙厚处，因此按反距离加权 \(w = 1/(0.10 + d)\) 做模 \(0.25\) 的圆均值（<code>circular_mean_mod</code>），即可高精度算出机器人在格内的精确亚格偏移 \((f_x, f_y)\)（精度约 \(1\text{–}2\text{ mm}\)！）。</li>
+          <li><strong>Step 2：\(5\times 5\) 候选格拓扑射线匹配消除整格歧义</strong>。以主位姿与非打滑参考轨迹 <code>(x_grip, y_grip)</code> 各自周围的 \(5\times 5\) 网格作为候选格 \((r_c, c_c)\)，拼接候选坐标 \((x_c, y_c)\)，最小化联合代价函数：
+            <div class="formula">
+              \[
+              \mathcal{L}(r_c, c_c) = 3.2\,\|(x_c, y_c) - (x_{\text{grip}}, y_{\text{grip}})\|_2 + 1.2\,\mathbb{I}_{\neg\text{visited}} + \sum_{d=0}^{3} 4.5\,\min\!\big(0.60,\;|d_{\text{meas}}[d] - d_{\text{pred}}(r_c,c_c,d)|\big)
+              \]
+            </div>
+            选出最小代价位姿 \((x_{\text{corr}}, y_{\text{corr}})\)，写入修正量 <code>(dx, dy, 0)</code> 至 <code>confidence_log.csv</code>，并将 <code>sigma_slip = sigma_wall = 0</code>、<code>confidence = 1.0</code>。
+          </li>
+        </ol>
+
+        <h2>6.3 Task C 6 组对照实验与误差骤降实证</h2>
+        <p>严格遵守任务书流程：测试前固定 <code>MAZE_MAP=maze000</code>、<code>MAZE_SIGN_SEED=12345</code>，写定正式数值假设（开启自监控后平均定位误差至少下降 \(\ge 2.0\text{ cm}\)），运行 3 次 <code>RULE_ON=True</code> 与 3 次 <code>RULE_ON=False</code>（每局上限 600 s，遇终点或任意红外 <code>ps &gt; 1000</code> 立即中止）。</p>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📊 Report Fig. 3 · Task C 6 组 600s 定位误差对比曲线</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/task_c_error_traces.png" alt="Task C 6-run Error Traces"/>
+          </div>
+          <div class="slide-note">
+            <strong>核心结论：</strong><code>RULE_ON=False</code> 组在 120s 压过冰面后误差失控飙升至 <code>9.66 cm</code>，3 次全部在 <code>409.76 s</code> 因擦墙（<code>ps=1382.3 &gt; 1000</code>）提前中止，均值误差 <code>4.98 cm</code>；而 <code>RULE_ON=True</code> 组 3 次全部稳健跑满 <code>600.00 s</code>，均值误差仅 <strong>1.55 cm</strong>（降幅 <strong>3.43 cm / -68.9%</strong>），远超 \(\ge 2.0\text{ cm}\) 预测试假设！
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📊 Report Fig. 4 · 4 次自监控触发时间轴与重定位前后误差骤降</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/confidence_and_relocalization.png" alt="Confidence and Relocalization Breakdown"/>
+          </div>
+          <div class="slide-note">
+            <strong>触发精准度：</strong>4 次触发全部发生在真实误差 <code>3.30–4.82 cm</code> 区间（<strong>0 次无谓触发 &lt; 3 cm</strong>），且施加的 ToF 修正量 <code>|dx, dy|</code>（<code>3.42–4.71 cm</code>）与真实漂移几乎 1:1 吻合，每次重定位后真实定位误差瞬间骤降至 <strong>0.06–0.20 cm</strong>！
+          </div>
+        </div>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 07 ==================== -->
+    <article class="chapter-panel" data-chapter="ch07" data-short="07 Task D 最短路与实测验收">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 07 · TASK D, BENCHMARK &amp; TOOLING</span>
+        <span class="paper-section">Part 3 · 验收数据与 Viva 冲刺</span>
+      </div>
+      <div class="paper">
+        <h1>Task D 最短路冲刺、5 迷宫满分验收与实时可视化工具链</h1>
+        <p>当所有非终点可达格全部访问完毕，控制器在<strong>自建 <code>wallmap</code></strong> 上调用 <code>plan_shortest_to_goal()</code>（无权图 BFS，保证跳数全局最短），沿最短路以 4 格直行合并模式高速驶入红格终点 <code>(15, 15)</code>，记录 <code>goal_reached_s</code> 并优雅停机。</p>
+
+        <h2>7.1 5 个未见随机迷宫 35/35 满分验收汇总</h2>
+        <table>
+          <thead>
+            <tr><th>迷宫 (种子)</th><th>覆盖率 (≥95%)</th><th>建图准确率 (≥95%)</th><th>标志 (误报)</th><th>平均误差 (≤3cm)</th><th>终点耗时 (≤60m)</th><th>总分</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>maze000</code> (12345)</td><td>100% (206/206)</td><td>100% (0 错)</td><td>11/12 (0)</td><td>1.84 cm</td><td>23.38 min</td><td><strong>35.00 / 35</strong></td></tr>
+            <tr><td><code>maze123</code> (2026)</td><td>100% (196/196)</td><td>100% (0 错)</td><td>12/12 (0)</td><td>0.93 cm</td><td>22.37 min</td><td><strong>35.00 / 35</strong></td></tr>
+            <tr><td><code>maze417</code> (42)</td><td>100% (194/194)</td><td>100% (0 错)</td><td>12/12 (0)</td><td>0.80 cm</td><td>21.56 min</td><td><strong>35.00 / 35</strong></td></tr>
+            <tr><td><code>maze550</code> (随机)</td><td>100% (186/186)</td><td>100% (0 错)</td><td>12/12 (0)</td><td>1.01 cm</td><td>21.31 min</td><td><strong>35.00 / 35</strong></td></tr>
+            <tr><td><code>maze820</code> (随机)</td><td>100% (180/180)</td><td>100% (0 错)</td><td>11/12 (0)</td><td>1.35 cm</td><td>20.22 min</td><td><strong>35.00 / 35</strong></td></tr>
+          </tbody>
+        </table>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📊 Report Fig. 5 · 5 个未见迷宫泛化对比柱状图</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/multi_maze_benchmark.png" alt="Multi-Maze Benchmark"/>
+          </div>
+          <div class="slide-note">
+            <strong>泛化稳定性：</strong>跨 5 张完全不同拓扑的迷宫，平均误差稳定在 <code>0.80–1.84 cm</code>（均值为 3cm 阈值的一半不到），耗时稳定在 <code>20.2–23.4 min</code>（不到 60 分钟上限的 40%）。
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">📊 Report Fig. 2 · maze550 全程 SLAM 轨迹、误差与 12 标志识别图库</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/slam_overview_maze550.png" alt="SLAM Overview maze550"/>
+          </div>
+          <div class="slide-note">
+            <strong>视觉与建图联合验收：</strong>左图橙虚线（估计轨迹）与蓝实线（裁判真值）几乎完全贴合，两块浅蓝冰面清晰标注；右下角展示 12 个实拍 160×120 标志截图，NCC 得分全部高达 <code>0.975–0.997</code>。
+          </div>
+        </div>
+
+        <h2>7.2 实时 3 联屏演示控制台截图（Demo 视频原始画面）</h2>
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">🖥️ Live Demo 截图 1 · 探索中段、标志识别与 Task C 重定位触发</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/demo_live_exploring.png" alt="Live Demo Exploring"/>
+          </div>
+          <div class="slide-note">
+            左栏为 Webots R2025a 实时 3D 顶视迷宫，右上为 160×120 第一人称相机，右下为白路/黑墙/灰未知的 ToF 射线占据栅格 SLAM，底部同步滚动裁判与控制器日志。
+          </div>
+        </div>
+
+        <div class="slide-card">
+          <div class="slide-bar">
+            <span class="slide-badge">🖥️ Live Demo 截图 2 · 全图覆盖、12/12 标志与 Task D 抵达终点 (15,15)</span>
+            <span class="slide-zoom-hint">点击图片放大查看</span>
+          </div>
+          <div class="slide-img-wrap">
+            <img src="assets/demo_live_goal_reached.png" alt="Live Demo Goal Reached"/>
+          </div>
+          <div class="slide-note">
+            全部 12 枚绿色标志徽章（<code>#0–#11</code>）点亮，SLAM 地图与左侧 3D 迷宫 100% 吻合，控制台打印 <code>Task D BFS path to goal: 51 cells</code> 及 <code>GOAL reached at t = 1652.26 s</code>。
+          </div>
+        </div>
+
+        <h2>7.3 配套脚本工具链速查</h2>
+        <ul>
+          <li><code>scripts/check_outputs.py</code>：逐项复刻官方 <code>check_outputs.m</code>，验证 6 份输出文件的行列维度、时间严格递增、航向范围、标志截图完整性。</li>
+          <li><code>scripts/evaluate_run.py</code>：离线读取裁判生成的 <code>maze_run.csv</code> 与 <code>run_truth.csv</code>，自动输出 Section 8.1 的 35 分明细成绩单。</li>
+          <li><code>scripts/run_task_c_experiment.py</code>：一键固定环境变量跑完 6 次 600s 对照试验、归档全部原始 CSV 并绘制 Fig. 3。</li>
+          <li><code>scripts/live_demo_ui.py</code> &amp; <code>scripts/edit_demo_video.py</code>：无头虚拟帧缓冲 3 联屏 Web 录屏工具，以及三段变速 + 6 项英文标注自动剪辑脚本（成片 <code>4m 36.9s</code>）。</li>
+        </ul>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+
+    <!-- ==================== CHAPTER 08 ==================== -->
+    <article class="chapter-panel" data-chapter="ch08" data-short="08 Viva 答辩题库与自测">
+      <div class="chapter-topline">
+        <span class="chapter-index">CHAPTER 08 · VIVA PREP &amp; CHECKLIST</span>
+        <span class="paper-section">Part 3 · 验收数据与 Viva 冲刺</span>
+      </div>
+      <div class="paper">
+        <h1>Viva 高频答辩题库 &amp; 代码掌握进度追踪</h1>
+        <p>以下整理了老师在 Viva 口头答辩中最常深挖的 <strong>8 个核心技术问题</strong>（点击即可展开标准英文/中文答辩要点），以及一份可随时勾选的「代码模块掌握清单」（勾选状态自动保存在你的浏览器本地）。</p>
+
+        <h2>8.1 Viva 高频追问模拟问答</h2>
+        <div class="quiz-wrap">
+          <details class="quiz-item">
+            <summary>Q1. 你们如何确保控制器完全没有“作弊”或读取任何裁判真值？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>1) <code>maze_explorer.py</code> 仅继承标准 <code>controller.Robot</code>，完全不调用 <code>Supervisor</code> API；2) 唯一读取的外部文件是同目录下的 <code>templates/sign_0..11.png</code>；3) 官方 <code>random_maze.wbt</code>、<code>maze_supervisor.py</code> 和 1,000 个 <code>mazes/*.json</code> 经 SHA-256 校验零改动；4) 置信度公式 <code>C(t)</code> 和重定位完全依赖机载 ToF、陀螺仪和轮编码器。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q2. 为什么航向角完全用陀螺仪而不是融合编码器？陀螺仪不会漂移吗？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>在 <code>EpuckIce.proto</code> 中，两轮差速原地转向时车轮存在约 <code>8%</code> 的系统性滑移，且冰面打滑会让编码器航向瞬间错几十度；相反，Webots 提供的陀螺仪 Z 轴（<code>g[2]/7510</code>）零偏极小，实测连续运行 36 分钟航向累积漂移仍小于 <code>0.8°</code>。因此在直行和转向中用陀螺仪主导航向、同时用 <code>|dtheta_enc - dtheta_gyro|</code> 反向检测冰面打滑，是利用两者互补特性的最优解。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q3. 冰面（\(\mu=0.05\)）上单轮打滑时，机器人具体是怎么检测并恢复的？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>分三层应对：1) <strong>运动层</strong>：直行 PD 控制器读取陀螺仪航向角，车身一旦偏斜立即施加反向差速拉回走廊中线；2) <strong>监测层</strong>：直行期若 <code>|dtheta_enc - dtheta_gyro| &gt; 0.024 rad</code>，将超死区滑移折算进 <code>sigma_slip</code> 拉低置信度，同时抓地参考轨迹 <code>(x_grip, y_grip)</code> 取 <code>min(dl, dr)</code> 过滤空转虚增里程；3) <strong>恢复层</strong>：置信度跌破 <code>0.65</code> 时触发 Task C 四向 ToF 拓扑重定位，直接把 4–5 cm 的纵向漂移修正到 <code>&lt; 0.2 cm</code>。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q4. Task B 为什么选 ZNCC 模板匹配而不用 CNN / OCR？怎么防止冰面和 10/11 误报？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>标志外观与官方 12 张模板完全一致且分辨率仅 160×120，预计算 <code>12×25</code> 平移向量的 ZNCC 只需一次 <code>np.tensordot</code>（耗时 &lt;1 ms，零外部深度学习依赖，跨平台可复现）。防误报靠四道门控：1) 强蓝掩膜 <code>(B&gt;80, B-R&gt;40, B-G&gt;15)</code> 过滤浅蓝冰面；2) <code>R - 0.35B</code> 白字增强抗阴影；3) 留白/长宽比/填充率校验排除近距截断（防止 <code>10/11</code> 切半误认 <code>0/1</code>）；4) <code>best ≥ 0.72</code> 且 <code>margin ≥ 0.055</code> 双门限 + 贴墙自动微退重拍。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q5. Task C 置信度阈值 0.65 是怎么定的？如何避免在误差 &lt; 3cm 时“无谓触发”？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>公式 \(C = \exp(-u_{\text{total}}/0.075)\)，当 \(C = 0.65\) 时恰好对应 \(u_{\text{total}} = -0.075 \ln(0.65) \approx 3.23\text{ cm}\)，刻意略高于评分细则的 <code>3.0 cm</code> 无谓触发惩罚红线！并且距离衰减项被封顶在 <code>1.0 cm</code>，绝不会因为“走得久但没漂移”而误触发；只有真实打滑 <code>sigma_slip</code> 或墙距残差 \(\ge 3.4\text{ cm}\) 才会把 \(u_{\text{total}}\) 推过 <code>3.23 cm</code>。实测 6 组实验中 4 次触发全在 <code>3.30–4.82 cm</code>，无谓触发为 <strong>0</strong>。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q6. 四向重定位时，如果两条走廊长得很像（对称歧义），怎么保证不跳到错的格子？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>我们把重定位拆成两步：先用四向 ToF 做模 <code>0.25 m</code> 的反距离加权圆均值（<code>circular_mean_mod</code>）精确锁定格内亚格坐标 \((f_x, f_y)\)；再在候选 \(5\times 5\) 邻域内联合最小化<strong>「四向已知地图射线距离残差 + 到非打滑参考轨迹 <code>(x_grip, y_grip)</code> 的先验距离 + 未访格惩罚」</strong>。先验距离与射线拓扑双重约束彻底消除了相似走廊的整格歧义。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q7. 为什么你们的机器人跑完迷宫只要 ~21 分钟仿真时间，比参考示例快很多？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>源于四项实测驱动的优化：1) 发现 24 边形轮子在 \(\omega \ge 3.5\) 时原地转向粘滑卡滞，将转向角速度调到全局最优 <code>3.05–3.4 rad/s</code>，90° 转向快了 3 倍；2) 共享墙双向同步 + 外边界预设，减少近一半重复转头；3) 两阶段单格感知，仅对“有墙且对侧畅通”的合法墙面做近距标志核查；4) 已访走廊与 Task D 最多 4 格合并直行，免去逐格启停。
+            </div>
+          </details>
+
+          <details class="quiz-item">
+            <summary>Q8. 如果让你进一步改进这套系统，有哪些局限与未来方向？</summary>
+            <div class="quiz-ans">
+              <strong>答辩要点：</strong>1) 极少数贴在极短盲端角落的标志可能因视角受限略过（5 迷宫为 58/60），可增加“未齐 12 标时的二轮补扫”；2) 目前采用确定性栅格 + 拓扑射线匹配，若推广到非网格化无结构迷宫，可升级为 2D 粒子滤波（AMCL）或图优化 SLAM；3) 置信度权重目前基于物理标定手工设定，未来可用多迷宫离线日志做贝叶斯校准。
+            </div>
+          </details>
+        </div>
+
+        <h2>8.2 代码精读与 Viva 掌握进度自测（可勾选）</h2>
+        <div class="mod-tracker-bar">
+          <strong id="mod-progress-text">已掌握 0 / 8 个核心模块 (0%)</strong>
+          <div class="mod-tracker-meter"><div class="mod-tracker-fill" id="mod-progress-fill"></div></div>
+          <button class="tool-btn" id="mod-reset-btn" type="button">重置进度</button>
+        </div>
+        <div class="mod-grid">
+          <div class="mod-card" data-mod="M01">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M01</span><span class="mod-name">仓库结构、红线规则与 6 份输出 CSV 格式</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">能流利说出 <code>ProjectPack/</code> 哪些文件严禁修改、<code>wallmap.csv</code> 4-bit 编码含义以及增量刷盘防丢机制。</div>
+          </div>
+          <div class="mod-card" data-mod="M02">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M02</span><span class="mod-name">坐标系换算与 ToF / 陀螺仪物理标定</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">熟悉 <code>cell_center()</code>、<code>TOF_OFFSET = 0.034</code>、<code>GYRO_SCALE = 7510</code> 以及 24 边形轮子粘滑卡滞现象。</div>
+          </div>
+          <div class="mod-card" data-mod="M03">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M03</span><span class="mod-name">陀螺仪主导航向 + 双轨非打滑参考轨迹</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">能写出 <code>step_sim()</code> 的中点积分公式，解释 <code>(x_grip, y_grip)</code> 与 <code>SLIP_DEADZONE_RAD = 0.024</code> 的作用。</div>
+          </div>
+          <div class="mod-card" data-mod="M04">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M04</span><span class="mod-name">GridMap 双向墙同步与前沿 BFS 探索</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">理解 <code>plan_to_nearest_frontier()</code> 如何锁定终点 <code>(15,15)</code> 直至全图完探，以及两阶段单格感知的提速原理。</div>
+          </div>
+          <div class="mod-card" data-mod="M05">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M05</span><span class="mod-name">SignRecognizer 强蓝分割与 12×25 ZNCC 匹配</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">能解释 <code>R - 0.35B</code> 特征图、4 项几何完整度门控、双门限（<code>0.72 / 0.055</code>）以及贴墙微退重拍逻辑。</div>
+          </div>
+          <div class="mod-card" data-mod="M06">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M06</span><span class="mod-name">Task C 置信度公式与四向 ToF 拓扑重定位</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">能手写 \(C(t) = \exp(-u_{\text{total}}/0.075)\)，讲清圆均值亚格相位与 \(5\times 5\) 候选格射线匹配的协同作用。</div>
+          </div>
+          <div class="mod-card" data-mod="M07">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M07</span><span class="mod-name">Task C 6 组对照实验统计与 5 迷宫验收数据</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">熟记核心数字：5 迷宫均 35/35、平均误差 1.19 cm、Task C 误差从 4.98 cm 降至 1.55 cm（-68.9%）、0 次无谓触发。</div>
+          </div>
+          <div class="mod-card" data-mod="M08">
+            <div class="mod-top">
+              <div class="mod-badge-wrap"><span class="mod-code">M08</span><span class="mod-name">本地实操演示与后续动态迭代需求</span></div>
+              <button class="mod-done-btn" type="button">☐ 标记掌握</button>
+            </div>
+            <div class="mod-body">在本地 Webots R2025a 成功跑通 <code>random_maze.wbt</code>，并明确下一步希望网页新增的逐行代码解读或报告素材。</div>
+          </div>
+        </div>
+      </div>
+      <div class="chapter-actions">
+        <div><button class="prev-btn" type="button">← 上一章</button><button class="next-btn" type="button">下一章 →</button></div>
+        <button class="mark-read" type="button">✓ 标记本章已读</button>
+      </div>
+    </article>
+  </main>
+
+  <!-- ================= RIGHT STICKY TOC RAIL ================= -->
+  <aside class="rail">
+    <div class="rail-title">本章目录 / ON THIS PAGE</div>
+    <nav id="toc"></nav>
+    <div class="rail-note">
+      <strong>动态协作提示：</strong><br/>
+      读完哪一章想看更细的「逐行代码注释」「算法伪代码」或「英文答辩话术」，直接告诉我章节号，我立刻更新并推送到本页面！
+    </div>
+  </aside>
+</div>
+
+<!-- ================= LIGHTBOX MODAL ================= -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+  <button class="lightbox-close" id="lightbox-close" type="button">✕ 关闭 (ESC)</button>
+  <div class="lightbox-inner">
+    <img id="lightbox-img" src="" alt=""/>
+    <div class="lightbox-cap" id="lightbox-cap"></div>
+  </div>
+</div>
+
+<script>
+const panels = [...document.querySelectorAll('.chapter-panel')];
+const navs = [...document.querySelectorAll('.chapter-link')];
+const toc = document.getElementById('toc');
+const chapters = panels.map(p => ({ id: p.dataset.chapter, short: p.dataset.short }));
+
+const STORAGE_KEY = 'ebu6350-maze-read-v1';
+const LAST_KEY = 'ebu6350-maze-last-v1';
+const DARK_KEY = 'ebu6350-maze-dark-v1';
+
+const read = new Set((() => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+})());
+let current = 0;
+
+function store() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...read]));
+    localStorage.setItem(LAST_KEY, chapters[current].id);
+  } catch (e) {}
+}
+
+function updateProgress() {
+  navs.forEach(n => n.classList.toggle('is-read', read.has(n.dataset.chapter)));
+  document.querySelectorAll('.mark-read').forEach((b, i) => {
+    const yes = read.has(chapters[i].id);
+    b.classList.toggle('done', yes);
+    b.textContent = yes ? '✓ 已读完本章' : '✓ 标记本章已读';
+  });
+  document.querySelector('.progress-inner').style.width = (100 * read.size / chapters.length) + '%';
+  document.getElementById('progress-label').textContent = read.size + '/' + chapters.length + ' 章已读';
+}
+
+function rebuildToc() {
+  toc.innerHTML = '';
+  const headers = [...panels[current].querySelectorAll('.paper h2, .paper h3')];
+  headers.forEach((h, i) => {
+    const id = 'heading-' + chapters[current].id + '-' + i;
+    h.id = id;
+    const a = document.createElement('a');
+    a.href = '#' + id;
+    a.className = 'toc-item' + (h.tagName === 'H3' ? ' sub' : '');
+    a.textContent = h.textContent;
+    toc.appendChild(a);
+  });
+}
+
+window.renderCurrentMath = function renderCurrentMath() {
+  if (window.MathJax && typeof MathJax.typesetPromise === 'function' && panels[current].dataset.typeset !== 'true') {
+    panels[current].dataset.typeset = 'true';
+    MathJax.typesetPromise([panels[current]]).catch(e => {
+      console.warn('Math rendering failed:', e);
+      panels[current].dataset.typeset = 'false';
+    });
+  }
+};
+
+function go(index, updateHash = true) {
+  current = Math.max(0, Math.min(chapters.length - 1, index));
+  panels.forEach((e, i) => e.classList.toggle('active', i === current));
+  navs.forEach((e, i) => {
+    e.classList.toggle('active', i === current);
+    e.setAttribute('aria-current', i === current ? 'page' : 'false');
+  });
+  rebuildToc();
+  document.getElementById('current-part').textContent =
+    'CHAPTER ' + String(current + 1).padStart(2, '0') + ' / ' + String(chapters.length).padStart(2, '0');
+  document.title = chapters[current].short + ' · EBU6350 迷宫探索项目全解';
+  panels[current].querySelector('.prev-btn').disabled = (current === 0);
+  panels[current].querySelector('.next-btn').disabled = (current === chapters.length - 1);
+  if (updateHash) history.replaceState(null, '', '#' + chapters[current].id);
+  store();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  renderCurrentMath();
+}
+
+navs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+document.querySelectorAll('.chapter-actions').forEach((actions, i) => {
+  actions.querySelector('.prev-btn').addEventListener('click', () => go(i - 1));
+  actions.querySelector('.next-btn').addEventListener('click', () => go(i + 1));
+  actions.querySelector('.mark-read').addEventListener('click', () => {
+    read.has(chapters[i].id) ? read.delete(chapters[i].id) : read.add(chapters[i].id);
+    updateProgress();
+    store();
+  });
+});
+
+document.getElementById('theme-btn').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  try { localStorage.setItem(DARK_KEY, document.body.classList.contains('dark') ? '1' : '0'); } catch (e) {}
+});
+
+let font = 17;
+document.getElementById('font-btn').addEventListener('click', () => {
+  font = font >= 20 ? 15 : font + 1;
+  document.documentElement.style.setProperty('--base', font + 'px');
+  document.getElementById('font-btn').textContent = '字号 ' + font;
+});
+
+document.getElementById('print-btn').addEventListener('click', () => window.print());
+document.getElementById('top-btn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+// Lightbox Zoom
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lightbox-img');
+const lbCap = document.getElementById('lightbox-cap');
+function closeLightbox() { lb.classList.remove('open'); }
+document.addEventListener('click', e => {
+  const wrap = e.target.closest('.slide-img-wrap');
+  if (wrap) {
+    const img = wrap.querySelector('img');
+    const card = wrap.closest('.slide-card');
+    const badge = card ? (card.querySelector('.slide-badge')?.textContent || '') : '';
+    const note = card ? (card.querySelector('.slide-note')?.textContent || '') : '';
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent = badge + (note ? ' — ' + note : '');
+    lb.classList.add('open');
+  }
+});
+lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lb.classList.contains('open')) { closeLightbox(); return; }
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || e.altKey || e.ctrlKey || e.metaKey || lb.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') go(current + 1);
+  if (e.key === 'ArrowLeft') go(current - 1);
+});
+
+try { if (localStorage.getItem(DARK_KEY) === '1') document.body.classList.add('dark'); } catch (e) {}
+
+const target = decodeURIComponent(location.hash.slice(1));
+let ix = chapters.findIndex(x => x.id === target);
+if (ix < 0) {
+  try { ix = chapters.findIndex(x => x.id === localStorage.getItem(LAST_KEY)); } catch (e) {}
+}
+go(ix < 0 ? 0 : ix, false);
+updateProgress();
+
+window.goToChapter = function goToChapter(id) {
+  const i = chapters.findIndex(x => x.id === id);
+  if (i >= 0) go(i);
+};
+
+// Viva Mastery Checklist Tracker
+const MOD_STORAGE_KEY = 'ebu6350-maze-mods-v1';
+const modCards = [...document.querySelectorAll('.mod-card[data-mod]')];
+const masteredMods = new Set((() => {
+  try { return JSON.parse(localStorage.getItem(MOD_STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+})());
+
+function updateModTracker() {
+  modCards.forEach(card => {
+    const done = masteredMods.has(card.dataset.mod);
+    card.classList.toggle('is-done', done);
+    const btn = card.querySelector('.mod-done-btn');
+    if (btn) btn.textContent = done ? '✓ 已掌握此模块' : '☐ 标记掌握';
+  });
+  const total = modCards.length;
+  const count = modCards.filter(c => masteredMods.has(c.dataset.mod)).length;
+  const pct = total ? Math.round((100 * count) / total) : 0;
+  const txtEl = document.getElementById('mod-progress-text');
+  const fillEl = document.getElementById('mod-progress-fill');
+  if (txtEl) txtEl.textContent = '已掌握 ' + count + ' / ' + total + ' 个核心模块 (' + pct + '%)';
+  if (fillEl) fillEl.style.width = pct + '%';
+}
+
+modCards.forEach(card => {
+  const btn = card.querySelector('.mod-done-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const code = card.dataset.mod;
+      masteredMods.has(code) ? masteredMods.delete(code) : masteredMods.add(code);
+      try { localStorage.setItem(MOD_STORAGE_KEY, JSON.stringify([...masteredMods])); } catch (e) {}
+      updateModTracker();
+    });
+  }
+});
+
+const modResetBtn = document.getElementById('mod-reset-btn');
+if (modResetBtn) {
+  modResetBtn.addEventListener('click', () => {
+    masteredMods.clear();
+    try { localStorage.removeItem(MOD_STORAGE_KEY); } catch (e) {}
+    updateModTracker();
+  });
+}
+updateModTracker();
+
+window.addEventListener('load', renderCurrentMath);
+window.addEventListener('hashchange', () => {
+  const s = decodeURIComponent(location.hash.slice(1));
+  const i = chapters.findIndex(x => x.id === s);
+  if (i >= 0 && i !== current) go(i, false);
+});
+</script>
+</body>
+</html>
